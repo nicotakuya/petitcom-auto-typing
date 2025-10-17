@@ -1,0 +1,152 @@
+// NxtTXT runtime module by takuya matsubara
+// BCC build 3.3.7.18
+#include "NXCDefs.h"
+
+#define OUT_X OUT_A
+#define OUT_Y OUT_B
+#define OUT_Z OUT_C
+
+#define POWERTYPE 50
+#define POWERMOVE 30
+
+
+// 360deg = 25mm
+// 65 * 49mm
+
+//--------------------------------------
+void move_xy(int xd,int yd)
+{
+     int x1,x2;
+     int xhalf;
+     int y1,y2;
+     int yhalf;
+     int power;
+     byte flag=0;
+     #define POWERMAX 65
+
+     Wait(100);
+     x1 = MotorRotationCount(OUT_X);
+     y1 = MotorRotationCount(OUT_Y);
+     x2 = x1+xd;
+     y2 = y1+yd;
+     xhalf = abs(xd)/2;
+     yhalf = abs(yd)/2;
+
+     while(flag != 3){
+        xd = abs(x2 - x1);
+        yd = abs(y2 - y1);
+        if(xd <= 2){
+              flag |= 1;
+              Off(OUT_X);
+        }else{
+              power = xhalf - (xhalf - xd);
+              power += 8;
+              if(power > POWERMAX)power=POWERMAX;
+              if(x2 > x1){
+                  OnFwd(OUT_X, power);
+              }else{
+                  OnRev(OUT_X, power);
+              }
+        }
+        if(yd <= 2){
+              flag |= 2;
+              Off(OUT_Y);
+        }else{
+              power = yhalf - (yhalf - yd);
+              power += 8;
+              if(power > POWERMAX)power=POWERMAX;
+              if(y2 > y1){
+                  OnFwd(OUT_Y, power);
+              }else{
+                  OnRev(OUT_Y, power);
+              }
+        }
+        x1 = MotorRotationCount(OUT_X);
+        y1 = MotorRotationCount(OUT_Y);
+    }
+    Wait(200);
+}
+
+//--------------------------------------
+void tapping(void)
+{
+   OnRev(OUT_Z, POWERTYPE);          //down
+   Wait(100);
+   OnFwd(OUT_Z, POWERTYPE);          //up
+   Wait(50);
+   Off(OUT_Z);
+   Wait(200);
+}
+
+//--------------------------------------
+void move_time(byte motnum,int time)
+{
+   if(time > 0){
+      OnFwd(motnum, POWERMOVE);          //
+   }else{
+      OnRev(motnum, POWERMOVE);          //
+      time = -time;
+   }
+   Wait(time);
+   Off(OUT_Z);
+//   Off(OUT_Z);
+}
+
+//--------------------------------------
+task main(){
+   byte handle;
+   int fsize;
+   bool eof = false;
+   int i;
+   int nowx,nowy;
+   int x,y;
+   byte buf[];
+   long tmp;
+
+    ResetRotationCount(OUT_X);
+    ResetRotationCount(OUT_Y);
+
+   if(OpenFileRead("keydata.dat", fsize, handle) == NO_ERR) {
+     ArrayInit(buf,0,fsize);
+     ReadBytes(handle, fsize, buf);
+     i=0;
+     while (i < fsize){
+        ClearScreen();
+        x=buf[i++];
+        y=buf[i++];
+        NumOut( 0, LCD_LINE1, x);
+        NumOut(50, LCD_LINE1, y);
+
+        tmp = 63*360/24;
+        tmp = (tmp * x)/32;
+        x = tmp;
+
+        if(y < 3){
+           y=0;
+        }else{
+           y-=3;
+           tmp = 30*360/25;
+           tmp = (tmp * y)/5;
+           y = tmp+(16*360/25);
+        }
+        NumOut( 0, LCD_LINE3, x);
+        NumOut(50, LCD_LINE3, y);
+
+        nowx = MotorRotationCount(OUT_X);
+        nowy = MotorRotationCount(OUT_Y);
+        NumOut( 0, LCD_LINE4, nowx);
+        NumOut(50, LCD_LINE4, nowy);
+
+        move_xy(x-nowx , y-nowy);
+        tapping();
+
+        Wait(200);
+     }
+   }
+   CloseFile(handle);
+
+//----------go zero pos.
+   nowx = MotorRotationCount(OUT_X);
+   nowy = MotorRotationCount(OUT_Y);
+   move_xy(-nowx,-nowy);
+}

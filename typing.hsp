@@ -1,0 +1,318 @@
+// Auto typing robot for HSP3.x
+// programed by takuya matsubara
+
+// ・Windows PC
+// ・LEGO Mindstorms NXT
+// ・Nintendo DSi
+
+// ファイル"NeXTTool.exe"と"hspext.dll"が必要です。
+
+#include "hspext.as"
+
+screen 0,800,480
+
+sdim tempstr,1000
+
+//-------------
+sdim cr,3
+poke cr, 0, 13   // CR
+poke cr, 1, 10   // LF
+poke cr, 2, 0    //
+
+//-------------
+sdim dq,2
+poke dq, 0, 34   // 
+poke dq, 1, 0    // 
+
+sdim keymap,33,8,3,2
+
+title "DSi typing by t.matsubara"
+picload "keymap.jpg",1
+//404 * 312pixel
+
+keymap.0.0.0 ="   1 2 3 4 5 6 7 8 9 0 - + =    "
+keymap.1.0.0 ="$ \" Q W E R T Y U I O P @ * ( ) "
+keymap.2.0.0 ="多 ! A S D F G H J K L ; : < >  "
+keymap.3.0.0 ="    ' Z X C V B N M , . / %     "
+
+keymap.4.0.0 ="   １２３４５６７８９０－＋＝   "
+keymap.5.0.0 ="＄”ＱＷＥＲＴＹＵＩＯＰ＠＊（）"
+keymap.6.0.0 ="多 ！ＡＳＤＦＧＨＪＫＬ；：＜＞ "
+keymap.7.0.0 ="    ’ＺＸＣＶＢＮＭ，．／％    "
+
+keymap.0.0.1 ="       #     &   ^ \\ ~   \\ |    "
+keymap.1.0.1 ="    q w e r t y u i o p `   [ ] "
+keymap.2.0.1 ="多   a s d f g h j k l ; : { }  "
+keymap.3.0.1 ="      z x c v b n m     ? _     "
+
+keymap.4.0.1 ="       ＃    ＆  ＾￥～  ＼｜   "
+keymap.5.0.1 ="    ｑｗｅｒｔｙｕｉｏｐ｀  ［］"
+keymap.6.0.1 ="多   ａｓｄｆｇｈｊｋｌ；：｛｝ "
+keymap.7.0.1 ="      ｚｘｃｖｂｎｍ    ？＿    "
+
+keymap.0.1.0 ="     б               　　　    "
+keymap.1.1.0 ="В│┌┬┐Ы                    "
+keymap.2.1.0 ="多 ─├┼┤                     "
+keymap.3.1.0 ="      └┴┘        ┝    ┸    "
+
+keymap.0.1.1 ="             ●  ┿      Ж     "
+keymap.1.1.1 ="      ↑  АБФХКнП    Ш  "
+keymap.2.1.1 ="多   ←  →                     "
+keymap.3.1.1 ="        ↓                      "
+
+keymap.0.2.0 ="   ｱ ｲ ｳ ｴ ｵ ﾅ ﾆ ﾇ ﾈ ﾉ - + =    "
+keymap.1.2.0 ="~ ･ ｶ ｷ ｸ ｹ ｺ ﾊ ﾋ ﾌ ﾍ ﾎ ｢ ｣ ﾝ ｡ "
+keymap.2.2.0 ="多 ｻ ｼ ｽ ｾ ｿ ﾏ ﾐ ﾑ ﾒ ﾓ ﾔ ﾕ ﾖ ､  "
+keymap.3.2.0 ="    ﾀ ﾁ ﾂ ﾃ ﾄ ﾗ ﾘ ﾙ ﾚ ﾛ ﾜ ｦ     "
+
+keymap.4.2.0 ="   アイウエオナニヌネノ- + =    "
+keymap.5.2.0 ="～・カキクケコハヒフヘホ「」ン。"
+keymap.6.2.0 ="多 サシスセソマミムメモヤユヨ、 "
+keymap.7.2.0 ="    タチツテトラリルレロワヲ    "
+
+keymap.0.2.1 ="   ｧ ｨ ｩ ｪ ｫ           ﾊﾟﾋﾟﾌﾟ   "
+keymap.1.2.1 ="ｯ ｳﾞｶﾞｷﾞｸﾞｹﾞｺﾞﾊﾞﾋﾞﾌﾞﾍﾞﾎﾞﾍﾟﾎﾟ    "
+keymap.2.2.1 ="多 ｻﾞｼﾞｽﾞｾﾞｿﾞ1 2 3 4 5 ｬ ｭ ｮ    "
+keymap.3.2.1 ="    ﾀﾞﾁﾞﾂﾞﾃﾞﾄﾞ6 7 8 9 0         "
+
+keymap.4.2.1 ="   ァィゥェォ          パピプ   "
+keymap.5.2.1 ="ッヴガギグゲゴバビブベボペポ    "
+keymap.6.2.1 ="多 ザジズゼゾ１２３４５ャュョ   "
+keymap.7.2.1 ="    ダヂヅデド６７８９０        "
+
+keymode = 0
+
+pos 410,0
+sdim textdata,25000
+textdata = "ABCDEFG"
+mesbox textdata,320,400,1
+
+sdim keydata,25000
+
+sdim keycode,4
+keycode=""
+
+button gosub "typing",*typing
+
+stop
+//-----------------------------------
+*typing
+nowmode=0
+firstflag=1	//先頭フラグ
+keydatasize=0
+ptr = 0
+repeat
+	title str(ptr)+"/"+str(strlen(textdata))
+	if(strlen(textdata) <= ptr):break
+	codenum = peek(textdata,ptr)
+	ptr++
+	poke keycode,0,codenum
+	poke keycode,1,0	//null
+	if(codenum>=0x81){
+		if(codenum<=0x9F){//shift jis
+			codenum2 = peek(textdata,ptr)
+			ptr++
+			poke keycode,1,codenum2
+			poke keycode,2,0	//null
+		}
+	}
+	if(keycode=="゛") :continue	//濁点
+	if(codenum==10):continue
+	if(codenum== 8):keycode="多"	//tab
+	if(codenum==13):keycode="園"	//enter
+	if(keycode==" ") :keycode="空"	//space
+	if(keycode=="　"):keycode="空"	//space
+//	title "|"+keycode+"|"
+	if(firstflag){
+		if(codenum>=0x30)and(codenum<=0x39){//行番号読み飛ばし
+			continue
+		}
+		if(keycode=="."){
+			firstflag=0
+			continue
+		}
+		firstflag=0
+	}
+	gosub *searchcode	//キー検索
+//	title keycode+","+str(x)+","+str(y)
+	wait 10 
+	
+	if(x==-1):continue	//ヒットせず
+	kx=x	//push
+	ky=y
+
+	if(keymode != nowmode){	//モード変更
+		if(keymode==0):keycode="英"
+		if(keymode==1):keycode="記"
+		if(keymode==2):keycode="金"
+		if(keymode>3):dialog "keymode error"
+		nowmode = keymode
+		gosub *searchcode		
+		gosub *presskey	
+	}
+	
+	if(shift){
+		shift=0
+		keycode="△"		
+		gosub *searchcode		
+		gosub *presskey	
+	}
+	
+	x=kx	//pop
+	y=ky
+	gosub *presskey
+	if(keycode=="園"):firstflag=1
+loop
+if(keydatasize==0):return
+
+bsave "keydata.dat",keydata,keydatasize
+dialog "keydata.dat保存しました"
+
+//return
+
+	#define LOCALMAX 3	//コピー元 ファイル数
+	sdim filelist,15,LOCALMAX	//コピー元 ファイル名
+	
+	filelist.0 = "keydata.dat"
+	filelist.1 = "typing.rxe"
+	localfilecnt = 2
+
+	dialog "ファイルをNXTへてんそうしますか？",2,"かくにん"
+	if(stat != 6){	//いいえ
+		return
+	}
+
+	repeat localfilecnt
+		filename = filelist.cnt
+		if(filename == ""):break
+	
+		tempstr = "NeXTTool.exe /COM=usb -download="+dq+filename+dq
+		gosub *commandline
+//		if(strlen(pipedata)==0){
+//			return
+//		}
+	loop
+	
+	filename = ""
+	repeat localfilecnt
+		if(instr(filelist.cnt,0,".rxe") > 0){
+			filename = filelist.cnt // rxeファイルを発見
+			break
+		}
+	loop
+	if(filename != ""){
+		dialog "てんそうしたファイル“"+filename+"”を実行しますか？",2,"かくにん"
+		if(stat != 6){	//いいえ
+			return
+		}
+		tempstr = "NeXTTool.exe /COM=usb -run="+dq+filename+dq
+		gosub *commandline
+//		if(strlen(pipedata)==0){
+//			return
+//		}
+	}else{
+		tempstr = "てんそうがおわりました!":gosub *printstatus
+	}
+return
+
+//---------------------------
+*printstatus
+*printerror
+*printxxxx
+	dialog tempstr
+	return
+
+//---------------------------
+*commandline
+	sdim pipedata,1000
+
+	pipedata = ""
+	pipeexec pipedata,tempstr
+	if( stat ): dialog "コマンド実行できませんでした" : return
+
+	sdim ln,4096
+	repeat
+		pipeget ln          //プロセスを監視します。
+		if( stat==0 ): break   ; 実行終了ならループを抜ける
+//    0    | 実行終了          | 変化なし
+//    1    | 実行準備中        | 変化なし
+//    2    | StdOutputを取得中 | StdOutput
+//    3    | StdErrorを取得中  | StdError
+//    4    | 終了処理中        | 変化なし
+		wait 5	// 50ms
+		if(cnt > 100){
+			break
+		}
+	loop
+	sdim ln,0
+	
+	wait 10	// 100ms
+return
+//---------------------------
+*presskey
+	if(x<0):return
+	if(y<0):return
+	if(x>32):return
+	if(y>7):return
+	
+	poke keydata,keydatasize,x
+	keydatasize++
+	poke keydata,keydatasize,y
+	keydatasize++
+
+	px = (x*(404-10)/32)+20
+	py = (y*(312-34)/8)
+	color 255,0,0
+	w=8:	gosub *linebox
+	w=9:	gosub *linebox
+	wait 5
+	color 0,0,0
+	w=8:	gosub *linebox
+	w=9:	gosub *linebox
+return
+
+//---------------------------
+*linebox
+	line px-w,py-w,px+w,py-w
+	line px-w,py-w,px-w,py+w
+	line px-w,py+w,px+w,py+w
+	line px+w,py-w,px+w,py+w
+return
+
+//---------------------------
+*searchcode
+tempstr=" △                          園 "
+x = instr(tempstr , 0 , keycode) : y=6
+if(x != -1):	return
+
+tempstr="   英記金       空              "
+x = instr(tempstr , 0 , keycode) : y=7
+if(x != -1):	return
+
+x=-1
+keymode=0
+repeat
+	shift=0
+	repeat
+		y=0
+		repeat
+			x = instr(keymap.y.keymode.shift , 0 , keycode)
+		    if(x != -1){
+			    y= y & 3
+			    y+=3
+		    	break
+		    }
+		    y++
+		    if(y >= 8):	break
+		loop
+	    if(x != -1):break
+		shift++
+		if(shift >= 2): break	
+	loop
+    if(x != -1):break
+	keymode++
+	if(keymode >= 3): break	
+loop
+if(x==-1):shift=0
+return
+
